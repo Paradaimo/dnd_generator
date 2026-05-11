@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор персонажей D&D 5e (2014)</title>
+    <style>
+        body {
+            font-family: 'Georgia', serif;
+            background: #1a0f0a;
+            color: #d4c3a3;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-image: url('https://www.transparenttextures.com/patterns/old-map.png');
+        }
+        .character-sheet {
+            background: rgba(44, 26, 15, 0.95);
+            border: 3px solid #8b7355;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        h1 { text-align: center; color: #c9a86c; text-shadow: 2px 2px 4px #000; font-size: 2.5em; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #a08060; font-style: italic; margin-bottom: 30px; }
+        .player-name-section {
+            background: rgba(201,168,108,0.1);
+            border: 1px solid #8b7355;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+        }
+        .player-name-section label { font-size: 1.1em; color: #c9a86c; }
+        .player-name-section input, .player-name-section select {
+            background: #3d2b1f; color: #e6d5b8; border: 1px solid #8b7355;
+            padding: 8px 15px; font-family: 'Georgia', serif; font-size: 1em;
+        }
+        .player-name-section input { width: 200px; text-align: center; }
+        .step { margin: 20px 0; padding: 15px; border-left: 3px solid #8b7355; background: rgba(0,0,0,0.2); }
+        .info-link { color: #c9a86c; text-decoration: underline; text-decoration-style: dashed; cursor: pointer; font-weight: bold; }
+        .info-link:hover { color: #f5e6d3; }
+        .expanded-marker { color: #d4a843; font-weight: bold; }
+        button {
+            background: #5c3d2e; color: #e6d5b8; border: 2px solid #8b7355;
+            padding: 10px 20px; font-family: 'Georgia', serif; font-size: 1em;
+            cursor: pointer; transition: all 0.3s; margin: 5px;
+        }
+        button:hover { background: #7a5233; border-color: #c9a86c; }
+        .primary-btn { background: #8b4513; border-color: #c9a86c; font-size: 1.3em; width: 100%; margin: 20px 0; padding: 15px; }
+        .secondary-btn { background: #3d2b1f; font-size: 0.9em; }
+        .download-btn { background: #2d5a1e; border-color: #4a8c2a; font-size: 1.1em; width: 100%; margin: 15px 0; padding: 12px; }
+        select, input {
+            background: #3d2b1f; color: #e6d5b8; border: 1px solid #8b7355;
+            padding: 8px; font-family: 'Georgia', serif; width: 100%; max-width: 400px; margin-top: 5px;
+        }
+        .info-box { margin-top: 10px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 5px; font-style: italic; display: none; }
+        .subrace-selector { margin-top: 10px; padding: 10px; background: rgba(201,168,108,0.1); border-radius: 5px; display: none; }
+        .result-section { background: #2c1a0f; border: 2px solid #c9a86c; padding: 20px; margin-top: 20px; display: none; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 15px 0; }
+        .stat-item { background: rgba(0,0,0,0.3); padding: 10px; text-align: center; border-radius: 5px; cursor: pointer; }
+        .stat-item:hover { background: rgba(201,168,108,0.2); }
+        .stat-value { font-size: 1.8em; color: #c9a86c; font-weight: bold; }
+        .stat-value input { width: 50px; text-align: center; font-size: 1em; background: rgba(0,0,0,0.5); color: #c9a86c; border: 1px solid #c9a86c; }
+        .racial-bonus { font-size: 0.5em; color: #d4a843; display: block; }
+        .stat-controls { display: flex; gap: 5px; justify-content: center; margin-top: 5px; }
+        .stat-controls button { width: 25px; height: 25px; padding: 0; font-size: 0.8em; }
+        .editable-name { cursor: pointer; border-bottom: 2px dashed transparent; }
+        .editable-name:hover { border-bottom-color: #c9a86c; }
+        .editable-name input { font-size: 1em; background: rgba(0,0,0,0.5); color: #f5e6d3; border: 1px solid #c9a86c; padding: 5px 10px; width: 80%; text-align: center; }
+        .warning { background: rgba(180,60,60,0.3); border: 1px solid #b43c3c; padding: 10px; margin: 10px 0; border-radius: 5px; color: #e6a0a0; display: none; font-style: italic; }
+        .modifier { font-size: 0.9em; color: #a08060; }
+        .name-block { background: rgba(201,168,108,0.2); border: 1px dashed #c9a86c; padding: 15px; margin: 15px 0; text-align: center; }
+        .character-name { font-size: 2em; color: #f5e6d3; text-shadow: 1px 1px 3px #000; margin: 0 0 10px 0; }
+        .name-hint { font-size: 0.8em; color: #a08060; }
+        .button-row { display: flex; gap: 10px; flex-wrap: wrap; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+        .modal-window { background: #2c1a0f; border: 3px solid #c9a86c; border-radius: 10px; padding: 30px; max-width: 700px; width: 90%; max-height: 80vh; overflow-y: auto; position: relative; color: #d4c3a3; }
+        .modal-close { position: absolute; top: 10px; right: 15px; color: #c9a86c; font-size: 1.5em; cursor: pointer; background: none; border: none; }
+        .modal-close:hover { color: #f5e6d3; }
+        .modal-footnote { margin-top: 20px; padding-top: 15px; border-top: 1px solid #8b7355; font-size: 0.8em; color: #a08060; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="character-sheet">
+        <h1>⚔️ Генератор персонажей D&D 5e ⚔️</h1>
+        <p class="subtitle">По Книге игрока (издание 2014/2021)</p>
+
+        <div class="player-name-section">
+            <label>🎭 Имя игрока:</label>
+            <input type="text" id="playerNameInput" placeholder="Твоё имя">
+            <label>Пол персонажа:</label>
+            <select id="genderSelect">
+                <option value="male">Мужской</option>
+                <option value="female">Женский</option>
+            </select>
+        </div>
+
+        <div class="step">
+            <h2>Шаг 1: Раса</h2>
+            <select id="raceSelect" onchange="onRaceChange()">
+                <option value="">— Выберите расу —</option>
+                <option value="dwarf">Дварф</option>
+                <option value="elf">Эльф</option>
+                <option value="halfling">Полурослик</option>
+                <option value="human">Человек</option>
+                <option value="dragonborn">Драконорождённый</option>
+                <option value="gnome">Гном</option>
+                <option value="halfelf">Полуэльф</option>
+                <option value="halforc">Полуорк</option>
+                <option value="tiefling">Тифлинг</option>
+            </select>
+            <div id="raceInfo" class="info-box"></div>
+            <div id="subraceContainer" class="subrace-selector"></div>
+        </div>
+
+        <div class="step">
+            <h2>Шаг 2: Класс</h2>
+            <select id="classSelect" onchange="showClassInfo()">
+                <option value="">— Выберите класс —</option>
+                <option value="barbarian">Варвар</option>
+                <option value="bard">Бард</option>
+                <option value="cleric">Жрец</option>
+                <option value="druid">Друид</option>
+                <option value="fighter">Воин</option>
+                <option value="monk">Монах</option>
+                <option value="paladin">Паладин</option>
+                <option value="ranger">Следопыт</option>
+                <option value="rogue">Плут</option>
+                <option value="sorcerer">Чародей</option>
+                <option value="warlock">Колдун</option>
+                <option value="wizard">Волшебник</option>
+            </select>
+            <div id="classInfo" class="info-box"></div>
+        </div>
+
+        <button class="primary-btn" onclick="generateCharacter()">🎲 Сгенерировать персонажа!</button>
+
+        <div id="result" class="result-section">
+            <h2>📜 Ваш персонаж</h2>
+            <div id="characterFull"></div>
+        </div>
+    </div>
+
+    <div id="infoModal" class="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-window" onclick="event.stopPropagation()">
+            <span class="modal-close" onclick="closeModal()">✕</span>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // ===== ДАННЫЕ РАС =====
+        const racesData = {
+            dwarf: { name: "Дварф", asi: { constitution: 2 }, features: ["Тёмное зрение 60 фт.", "Стойкость дварфов", "Владение дварфийским оружием", "Владение инструментами", "Знание камня"], speed: 25, languages: ["Общий", "Дварфийский"], description: `<h3>Дварф</h3><p>Крепкие и выносливые мастера подземелий.</p>`, subraces: { hill: { name: "Холмовой дварф", asi: { wisdom: 1 } }, mountain: { name: "Горный дварф", asi: { strength: 2 } } } },
+            elf: { name: "Эльф", asi: { dexterity: 2 }, features: ["Тёмное зрение 60 фт.", "Обострённые чувства", "Наследие фей", "Транс"], speed: 30, languages: ["Общий", "Эльфийский"], description: `<h3>Эльф</h3><p>Древний магический народ.</p>`, subraces: { high: { name: "Высший эльф", asi: { intelligence: 1 } }, wood: { name: "Лесной эльф", asi: { wisdom: 1 } }, drow: { name: "Дроу", asi: { charisma: 1 } } } },
+            halfling: { name: "Полурослик", asi: { dexterity: 2 }, features: ["Везучий", "Храбрый", "Проворство"], speed: 25, languages: ["Общий", "Язык полуросликов"], description: `<h3>Полурослик</h3><p>Маленький, но отважный народ.</p>`, subraces: { lightfoot: { name: "Легконогий", asi: { charisma: 1 } }, stout: { name: "Крепкий", asi: { constitution: 1 } } } },
+            human: { name: "Человек", asi: { strength: 1, dexterity: 1, constitution: 1, intelligence: 1, wisdom: 1, charisma: 1 }, features: ["Универсальность", "Дополнительный язык"], speed: 30, languages: ["Общий", "Один на выбор"], description: `<h3>Человек</h3><p>Самая многочисленная раса.</p>`, subraces: null },
+            dragonborn: { name: "Драконорождённый", asi: { strength: 2, charisma: 1 }, features: ["Драконья родословная", "Дыхательное оружие"], speed: 30, languages: ["Общий", "Драконий"], description: `<h3>Драконорождённый</h3><p>Гордые потомки драконов.</p>`, subraces: null, ancestries: { black: { name: "Чёрный", damage: "Кислота" }, red: { name: "Красный", damage: "Огонь" } } },
+            gnome: { name: "Гном", asi: { intelligence: 2 }, features: ["Тёмное зрение 60 фт.", "Гномья хитрость"], speed: 25, languages: ["Общий", "Гномий"], description: `<h3>Гном</h3><p>Маленькие изобретатели.</p>`, subraces: { forest: { name: "Лесной гном", asi: { dexterity: 1 } }, rock: { name: "Скальный гном", asi: { constitution: 1 } } } },
+            halfelf: { name: "Полуэльф", asi: { charisma: 2 }, extraASI: 2, features: ["Тёмное зрение 60 фт.", "Наследие фей", "Владение двумя навыками"], speed: 30, languages: ["Общий", "Эльфийский", "Один на выбор"], description: `<h3>Полуэльф</h3><p>Сочетают черты людей и эльфов.</p>`, subraces: null },
+            halforc: { name: "Полуорк", asi: { strength: 2, constitution: 1 }, features: ["Тёмное зрение 60 фт.", "Устрашающий", "Непреклонная стойкость"], speed: 30, languages: ["Общий", "Орочий"], description: `<h3>Полуорк</h3><p>Невероятная физическая мощь.</p>`, subraces: null },
+            tiefling: { name: "Тифлинг", asi: { intelligence: 1, charisma: 2 }, features: ["Тёмное зрение 60 фт.", "Сопротивление огню", "Адское наследие"], speed: 30, languages: ["Общий", "Инфернальный"], description: `<h3>Тифлинг</h3><p>Потомки людей с инфернальным влиянием.</p>`, subraces: null }
+        };
+
+        const classesData = {
+            barbarian: { name: "Варвар", hd: "d12", primaryStat: "Сила", features: ["Ярость", "Защита без доспехов"], description: `<h3>Варвар</h3><p>Свирепый воин.</p>`, hasExpanded: true },
+            bard: { name: "Бард", hd: "d8", primaryStat: "Харизма", features: ["Вдохновение", "Магия барда"], description: `<h3>Бард</h3><p>Мастер слов и музыки.</p>`, hasExpanded: false },
+            cleric: { name: "Жрец", hd: "d8", primaryStat: "Мудрость", features: ["Магия жреца", "Изгнание нежити"], description: `<h3>Жрец</h3><p>Слуга божества.</p>`, hasExpanded: false },
+            druid: { name: "Друид", hd: "d8", primaryStat: "Мудрость", features: ["Магия друида", "Дикая форма"], description: `<h3>Друид</h3><p>Защитник природы.</p>`, hasExpanded: false },
+            fighter: { name: "Воин", hd: "d10", primaryStat: "Сила/Ловкость", features: ["Второе дыхание", "Боевой стиль"], description: `<h3>Воин</h3><p>Мастер боя.</p>`, hasExpanded: false },
+            monk: { name: "Монах", hd: "d8", primaryStat: "Ловкость/Мудрость", features: ["Боевые искусства", "Ци"], description: `<h3>Монах</h3><p>Мастер боевых искусств.</p>`, hasExpanded: true },
+            paladin: { name: "Паладин", hd: "d10", primaryStat: "Сила/Харизма", features: ["Божественное чутьё", "Возложение рук"], description: `<h3>Паладин</h3><p>Святой воин.</p>`, hasExpanded: false },
+            ranger: { name: "Следопыт", hd: "d10", primaryStat: "Ловкость/Мудрость", features: ["Избранный враг", "Исследователь природы"], description: `<h3>Следопыт</h3><p>Охотник и путешественник.</p>`, hasExpanded: true },
+            rogue: { name: "Плут", hd: "d8", primaryStat: "Ловкость", features: ["Скрытая атака", "Экспертиза"], description: `<h3>Плут</h3><p>Мастер скрытности.</p>`, hasExpanded: true },
+            sorcerer: { name: "Чародей", hd: "d6", primaryStat: "Харизма", features: ["Магия чародея", "Метамагия"], description: `<h3>Чародей</h3><p>Врождённая магия.</p>`, hasExpanded: true },
+            warlock: { name: "Колдун", hd: "d8", primaryStat: "Харизма", features: ["Потусторонний покровитель", "Таинственные воззвания"], description: `<h3>Колдун</h3><p>Заключивший договор.</p>`, hasExpanded: true },
+            wizard: { name: "Волшебник", hd: "d6", primaryStat: "Интеллект", features: ["Магия волшебника", "Магическое восстановление"], description: `<h3>Волшебник</h3><p>Исследователь тайных знаний.</p>`, hasExpanded: false }
+        };
+
+        // ===== БАЗА ИМЁН =====
+        const nameDB = {
+            dwarf: {
+                male: ["Адрак","Альберик","Баренд","Броттор","Даин","Даррак","Двалин","Дуэрра","Торин","Траубон","Травок","Ульфгар","Фаргрим","Флинт","Харбек","Кильдрак","Моргран","Орсик","Рангрим","Торбьёрн","Вейт","Вондаль","Балин","Глоин","Оин","Нори","Бифур","Бофур","Бомбур"],
+                female: ["Артин","Бардрин","Вистра","Гунлода","Гурдис","Диеза","Ильде","Катра","Кристид","Линси","Мардис","Нанда","Одети","Рисвин","Саннл","Торбера","Торинга","Фальгрун","Хельджа","Хлин","Эльбета","Эрнста","Дис","Фрея","Герда","Инга","Сиф"],
+                clans: ["Бронзовая Кузня","Громовой Молот","Железный Кулак","Золотая Грива","Каменная Наковальня","Крепкий Щит","Ледяная Борода","Орлиный Глаз","Рунический Камень","Серебряный Топор","Стальной Лоб","Твердолоб","Чёрное Железо","Ярость Гор","Щит Дракона","Пламя Горна","Кровавый Топор","Алмазная Кирка","Медовая Кружка","Вечный Штрек"]
+            },
+            elf: {
+                high: {
+                    male: ["Адран","Арамиль","Беир","Варис","Галинндан","Ивеллиос","Каррик","Куарион","Лаусиан","Миндарт","Паэлиас","Перен","Риардон","Сарил","Совелисс","Тамиорон","Таривол","Теодан","Элисон","Эниалис"],
+                    female: ["Адрие","Альтеа","Анастра","Андрасте","Антинуа","Бетрин","Вадания","Валанте","Зинна","Квеленна","Квиллате","Кейлет","Ксанафия","Лешанна","Лиадон","Малия","Найвара","Сариэль","Силакви","Тессариль"],
+                    families: ["Амакиир","Амастасия","Галанодель","Златой Лист","Лунный Луч","Мелиамне","Найло","Отондель","Сильверсонг","Сияющий Венец","Фаэлоон","Хаэллиан","Эвермил","Ясный Ветер","Звёздная Песнь","Серебряная Башня","Золотая Заря","Хрустальный Мост","Изумрудный Сад","Бриллиантовый Шпиль"]
+                },
+                wood: {
+                    male: ["Арамиль","Беир","Варис","Галинндан","Ивеллиос","Куарион","Лаусиан","Миндарт","Перен","Риардон","Сарил","Совелисс","Тамиорон","Теодан","Леголас","Трандуил","Орофер","Келеборн","Халдир","Румил"],
+                    female: ["Альтеа","Анастра","Андрасте","Бетрин","Вадания","Валанте","Зинна","Квеленна","Кейлет","Лешанна","Лиадон","Малия","Найвара","Силакви","Нимродель","Тауриэль","Эовин","Лориэн","Мелиан","Идриль"],
+                    families: ["Амакиир","Галанодель","Златой Лист","Лунный Луч","Мелиамне","Отондель","Сильверсонг","Хаэллиан","Ясный Ветер","Дубовый Лист","Речной Поток","Лесная Тень","Зелёная Ветвь","Быстрый Олень","Танцующий Свет","Певчая Птица","Серебряный Ручей","Тёплый Ветерок","Мудрая Сова","Скрытный Волк"]
+                },
+                drow: {
+                    male: ["Белорн","Визерил","Гелдрин","Джарлакс","Дриззт","Закнафейн","Квеллен","Киммуриэль","Нальфейн","Риззен","Фарон","Шейлин","Эльдаэр","Энтрери","Велькен"],
+                    female: ["Акация","Бриза","Виерна","Гельдрия","Зилври","Ильвара","Квентл","Миззри","Нашира","СиНафай","Триэль","Удалия","Фаэр","Халистра","Эклипса"],
+                    families: ["До'Урден","Бэнр","Облодра","Миззрим","Фей-Бранч","Ксорларрин","Де'Вир","Ханз'ар","Ти'Аг","Вель'Влар","Алект","Мел'Арн","Дра'Ксен","Эверхейт","Тен'Рин"]
+                }
+            },
+            halfling: {
+                male: ["Альтон","Андер","Бобин","Велиас","Вернар","Гаррет","Грифо","Кадо","Коррин","Линдо","Люк","Мерри","Морган","Нэд","Одо","Перрин","Пол","Ридли","Робин","Теодон","Уиллис","Финнан","Хьюго","Эдгар","Бильбо","Фродо","Мерриадок","Перегрин","Сэмуайз","Хэмфаст"],
+                female: ["Анжелика","Белль","Верна","Гвенет","Дейзи","Кара","Кора","Лавиния","Лили","Мейбл","Миртл","Неда","Паэла","Перл","Пози","Рози","Серафина","Тристрам","Холли","Эглантина","Эсмеральда","Розамунда","Виола","Маргарита","Примула","Любелия","Бельба","Доннамира","Камелия","Петунья"],
+                families: ["Беллоу","Большая Нога","Ветроступ","Добросерд","Дубовый Лист","Зелёная Горка","Крепкий Орешек","Лёгкий Кошелёк","Луговина","Мёдовая Капля","Пряный Хлеб","Пухлый Палец","Сладкоежка","Смешливая Петля","Тихая Вода","Толстоног","Хлопотунья","Чайная Чашка","Ягодный Пирог","Быстрый Ручей","Счастливый Угол","Вкусный Пирог","Золотая Кружка","Звонкая Монета","Старый Дуб","Крепкая Бочка","Добрый Эль"]
+            },
+            human: {
+                male: ["Артур","Бенедикт","Бьёрн","Виктор","Винсент","Гарольд","Генрих","Густав","Джеральд","Джон","Иоганн","Карл","Конрад","Людвиг","Максимилиан","Николай","Оскар","Отто","Реджинальд","Седрик","Теодор","Франц","Фридрих","Эдвард","Василий","Дмитрий","Александр","Михаил","Роберт","Ричард","Вильгельм","Леонард","Альфред","Эдмунд","Владислав","Станислав","Борис","Глеб","Феликс","Маркус"],
+                female: ["Агата","Анна","Астрид","Белла","Бригитта","Виктория","Грета","Гертруда","Диана","Елена","Елизавета","Изабелла","Ингрид","Иоганна","Катарина","Клара","Люсия","Марта","Оттилия","Сигрид","София","Урсула","Фрида","Хедвига","Элеонора","Наталья","Ольга","Мария","Анастасия","Евгения","Шарлотта","Матильда","Эмма","Адель","Вероника","Маргарита","Кристина","Анжелика","Снежана","Людмила"],
+                families: ["Блэквуд","Винтерборн","Гринвуд","Кромвель","Ланкастер","Монтгомери","Норман","Прескотт","Стэнтон","Уайтхолл","Фитцджеральд","Форд","Хартвелл","Чемберлен","Эшфорд","Смит","Браун","Джонсон","Уилсон","Тейлор","Андерсон","Томпсон","Миллер","Дэвис","Мартинес","Робинсон","Кларк","Льюис","Холл","Аллен","Кузнецов","Морозов","Волков","Соколов","Медведев","Петров","Иванов","Смирнов","Попов","Зайцев"]
+            },
+            dragonborn: {
+                male: ["Арджан","Баласар","Бхараш","Гекс","Донаар","Крив","Медраш","Мехен","Надар","Немонис","Ориксис","Патрин","Персиор","Ришан","Салтазар","Тархун","Торрин","Фаэлгрим","Хавилар","Шамаш"],
+                female: ["Акра","Бири","Джазайр","Кава","Кариде","Ксаванна","Нала","Офиалис","Прайт","Рианнон","Садия","Тамара","Тессара","Тиамат","Фаэла","Хелдра","Шивана","Эштера","Зарисса","Велора"],
+                clans: ["Арантул","Великий Коготь","Грозовая Чешуя","Драконий Оберег","Зимний Вихрь","Кровавый Шип","Крыло Бури","Огненная Пасть","Пылающий Гребень","Серебряный Клинок","Сокрушитель Врагов","Стальная Молния","Теневой Пламень","Хранитель Знаний","Чёрный Коготь","Чешуя Чести","Янтарный Глаз","Ярость Молнии","Ледяной Гребень","Громовой Рёв"]
+            },
+            gnome: {
+                male: ["Алвин","Алстон","Боддинок","Варрин","Веббл","Вимбл","Гербо","Гимбл","Глим","Джебеддо","Димбл","Зук","Келлен","Намфудл","Ниббл","Никсил","Оррин","Пиббл","Рангл","Тимбл","Уоббл","Фиббл","Фонкин","Элдон"],
+                female: ["Айви","Бимпнотин","Брина","Вейвокет","Гвенна","Джелайна","Дувамил","Занна","Карилин","Лилипут","Линдалия","Луппет","Марна","Нисса","Нифл","Орла","Пентелия","Розвита","Сильвания","Тринк","Фал","Хильда","Шамил","Эливик","Элла"],
+                nicknames: ["Пружинка","Шестерёнка","Тихошептун","Искра","Гаечка","Монетка","Петарда","Секретик","Шпунтик","Эврика","Зелёный Лист","Лесной Шёпот","Быстрый Жёлудь","Певчая Птица","Серебряный Мох","Светлячок","Росинка","Паутинка","Блестяшка","Микросхема","Поршень","Клапан","Редуктор","Динамо","Кнопка"]
+            },
+            halfelf: {
+                male: ["Адран","Арамиль","Варис","Галинндан","Каррик","Куарион","Лаусиан","Перен","Риардон","Совелисс","Антон","Артур","Виктор","Гарольд","Седрик","Дмитрий","Александр","Роберт","Маркус","Феликс"],
+                female: ["Адрие","Альтеа","Анастра","Бетрин","Вадания","Кейлет","Лиадон","Малия","Найвара","Сариэль","Анна","Виктория","Елена","Изабелла","София","Мария","Анастасия","Ольга","Кристина","Людмила"],
+                families: ["Амакиир","Галанодель","Златой Лист","Лунный Луч","Мелиамне","Сильверсонг","Блэквуд","Гринвуд","Монтгомери","Смит","Андерсон","Миллер","Петров","Иванов","Смирнов"]
+            },
+            halforc: {
+                male: ["Гелл","Денч","Имш","Кет","Краск","Мхаррен","Ронт","Тарг","Токк","Фенг","Хенк","Холг","Шумп","Урук","Грош","Борг","Драк","Мог","Траг","Зарг","Краг","Брак","Хак","Гор","Мор"],
+                female: ["Багги","Волен","Вола","Евельда","Емен","Енгонг","Кансиф","Миев","Нига","Овак","Овнка","Саута","Сута","Шаута","Брешка","Горта","Драга","Зигга","Креша","Марга","Тара","Урга","Шарра","Ягра","Рекка"]
+            },
+            tiefling: {
+                male: ["Азраил","Валатар","Гедеон","Данте","Зефир","Инфернус","Кассиан","Крид","Люций","Малакай","Мордред","Нерон","Рэйвен","Северин","Солас","Танатос","Фауст","Эзра","Эреб","Салазар","Абаддон","Дамиен","Молох","Белиал"],
+                female: ["Азалия","Аиша","Алая","Амара","Вейл","Вискара","Геката","Далила","Дейдре","Калиста","Кармилла","Лилит","Лириэль","Морвенна","Никса","Оникс","Роуз","Сейбл","Серафина","Цирцея","Элизия","Эриния","Левиафан","Вальпурга"],
+                virtues: ["Истина","Песнь","Свобода","Хаос","Тайна","Ярость","Смирение","Страх","Надежда","Отчаяние","Величие","Поэзия","Правосудие","Слава","Тьма","Хитрость","Экстаз","Музыка","Торжество","Бездна","Пепел","Рок","Шёпот","Пламя","Скорбь"]
+            }
+        };
+
+        // ===== ФУНКЦИЯ СКЛОНЕНИЯ ФАМИЛИЙ =====
+        function feminizeSurname(surname, raceKey) {
+            if (!surname || typeof surname !== 'string') return surname;
+            
+            // Не склоняем фамилии дварфов, эльфов, драконорождённых, гномов, полуорков, тифлингов
+            const noDeclension = ['dwarf', 'elf', 'dragonborn', 'gnome', 'halforc', 'tiefling'];
+            if (noDeclension.includes(raceKey)) return surname;
+            
+            // Не склоняем явно нерусские фамилии (оканчивающиеся на согласные, характерные для английского)
+            const englishPatterns = /(?:wood|born|ford|ton|well|field|son|man|hall|mont|ster|wick|worth|bridge|brook|burg|bury|caster|chester|cliff|dale|den|ham|hurst|ley|lock|mere|more|pool|port|stead|stow|throp|ville|wich)$/i;
+            if (englishPatterns.test(surname)) return surname;
+            
+            // Не склоняем эльфийские фамилии
+            const elfPatterns = /(?:киир|одель|лист|луч|венец|песнь|башня|заря|мост|сад|шпиль|поток|тень|ветвь|олень|свет|птица|ручей|сова|волк|ветер)$/i;
+            if (elfPatterns.test(surname)) return surname;
+            
+            // Не склоняем составные фамилии вроде "Златой Лист", "Лунный Луч", "Дубовый Лист"
+            if (surname.includes(' ') && (surname.endsWith('Лист') || surname.endsWith('Луч') || surname.endsWith('Нога') || surname.endsWith('Глаз') || surname.endsWith('Лоб') || surname.endsWith('Грива') || surname.endsWith('Кулак') || surname.endsWith('Щит') || surname.endsWith('Борода') || surname.endsWith('Камень') || surname.endsWith('Топор'))) {
+                return surname;
+            }
+            
+            // Правила склонения для русских фамилий
+            if (surname.endsWith('ов')) return surname + 'а';
+            if (surname.endsWith('ев')) return surname + 'а';
+            if (surname.endsWith('ёв')) return surname + 'а';
+            if (surname.endsWith('ин')) return surname + 'а';
+            if (surname.endsWith('ын')) return surname + 'а';
+            if (surname.endsWith('ский')) return surname.replace('ский', 'ская');
+            if (surname.endsWith('цкий')) return surname.replace('цкий', 'цкая');
+            if (surname.endsWith('ой')) return surname.replace('ой', 'ая');
+            if (surname.endsWith('ый')) return surname.replace('ый', 'ая');
+            if (surname.endsWith('ий') && !surname.endsWith('ский') && !surname.endsWith('цкий')) return surname.replace('ий', 'ая');
+            
+            // Несклоняемые окончания
+            if (surname.endsWith('ко') || surname.endsWith('енко') || surname.endsWith('чук') || surname.endsWith('юк') || surname.endsWith('як') || surname.endsWith('их') || surname.endsWith('ых')) return surname;
+            
+            // Если фамилия оканчивается на согласную, но не подходит под правила — не склоняем
+            return surname;
+        }
+
+        // ===== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ =====
+        let currentStats = {};
+        let currentBaseStats = {};
+        let currentName = "";
+        let currentRaceKey = "";
+        let currentClassKey = "";
+        let currentSubrace = null;
+        let currentGender = "male";
+
+        // ===== МОДАЛЬНОЕ ОКНО =====
+        function openModal(html, hasExpanded) {
+            let content = html;
+            if (hasExpanded) content += `<div class="modal-footnote"><span class="expanded-marker">*</span> Доп. контент из XGtE и TCoE.</div>`;
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('infoModal').classList.add('active');
+        }
+        function closeModal(event) {
+            if (event && event.target !== document.getElementById('infoModal')) return;
+            document.getElementById('infoModal').classList.remove('active');
+        }
+
+        function onRaceChange() { showRaceInfo(document.getElementById('raceSelect').value); showSubraceSelector(document.getElementById('raceSelect').value); }
+        function showRaceInfo(rk) {
+            const ib = document.getElementById('raceInfo');
+            if (!rk || !racesData[rk]) { ib.style.display = 'none'; return; }
+            const r = racesData[rk];
+            ib.innerHTML = `<strong><span class="info-link" onclick="openModal(racesData['${rk}'].description, false)">${r.name}</span></strong><br><strong>Скорость:</strong> ${r.speed} фт.`;
+            ib.style.display = 'block';
+        }
+        function showSubraceSelector(rk) {
+            const c = document.getElementById('subraceContainer');
+            const r = racesData[rk];
+            if (!r) { c.style.display = 'none'; return; }
+            if (r.subraces) {
+                let h = '<label>Подраса:</label><br><select id="subraceSelect"><option value="">— Стандартная —</option>';
+                for (let k in r.subraces) h += `<option value="${k}">${r.subraces[k].name}</option>`;
+                h += '</select>'; c.innerHTML = h; c.style.display = 'block';
+            } else if (r.ancestries) {
+                let h = '<label>Родословная:</label><br><select id="ancestrySelect">';
+                for (let k in r.ancestries) h += `<option value="${k}">${r.ancestries[k].name} (${r.ancestries[k].damage})</option>`;
+                h += '</select>'; c.innerHTML = h; c.style.display = 'block';
+            } else { c.style.display = 'none'; }
+        }
+        function showClassInfo() {
+            const ck = document.getElementById('classSelect').value;
+            const ib = document.getElementById('classInfo');
+            if (!ck || !classesData[ck]) { ib.style.display = 'none'; return; }
+            const c = classesData[ck];
+            ib.innerHTML = `<strong><span class="info-link" onclick="openModal(classesData['${ck}'].description, classesData['${ck}'].hasExpanded)">${c.name}</span></strong><br><strong>Кость хитов:</strong> ${c.hd}`;
+            ib.style.display = 'block';
+        }
+
+        function translateStat(s) { return {strength:'Сила',dexterity:'Ловкость',constitution:'Выносливость',intelligence:'Интеллект',wisdom:'Мудрость',charisma:'Харизма'}[s]||s; }
+        function rollDice(s) { return Math.floor(Math.random()*s)+1; }
+        function generateBaseStats() {
+            const stats = {};
+            ['strength','dexterity','constitution','intelligence','wisdom','charisma'].forEach(s => {
+                const r = Array.from({length:4}, ()=>rollDice(6)).sort((a,b)=>b-a); r.pop();
+                stats[s] = r.reduce((a,b)=>a+b);
+            });
+            return stats;
+        }
+        function getRacialBonus(race, subrace, stat) {
+            let b = 0;
+            if (race.asi?.[stat]) b += race.asi[stat];
+            if (subrace && race.subraces?.[subrace]?.asi?.[stat]) b += race.subraces[subrace].asi[stat];
+            return b;
+        }
+        function applyRaceASI(stats, race, subrace) {
+            const ns = {...stats};
+            for (const s of Object.keys(ns)) ns[s] += getRacialBonus(race, subrace, s);
+            return ns;
+        }
+
+        function generateName(rk, subrace, gender) {
+            const ri = arr => arr[Math.floor(Math.random() * arr.length)];
+            const db = nameDB;
+            let firstName, lastName;
+            switch(rk) {
+                case 'dwarf':
+                    firstName = ri(db.dwarf[gender]);
+                    lastName = ri(db.dwarf.clans);
+                    return `${firstName} ${lastName}`;
+                case 'elf': {
+                    const sub = (subrace === 'wood') ? 'wood' : (subrace === 'drow') ? 'drow' : 'high';
+                    const elfDB = db.elf[sub];
+                    firstName = ri(elfDB[gender]);
+                    lastName = ri(elfDB.families);
+                    return `${firstName} ${lastName}`;
+                }
+                case 'halfling':
+                    firstName = ri(db.halfling[gender]);
+                    lastName = ri(db.halfling.families);
+                    return `${firstName} ${lastName}`;
+                case 'human':
+                    firstName = ri(db.human[gender]);
+                    lastName = ri(db.human.families);
+                    if (gender === 'female') lastName = feminizeSurname(lastName, rk);
+                    return `${firstName} ${lastName}`;
+                case 'dragonborn':
+                    firstName = ri(db.dragonborn[gender]);
+                    lastName = ri(db.dragonborn.clans);
+                    return `${firstName} ${lastName}`;
+                case 'gnome':
+                    firstName = ri(db.gnome[gender]);
+                    return `${firstName} "${ri(db.gnome.nicknames)}"`;
+                case 'halfelf':
+                    firstName = ri(db.halfelf[gender]);
+                    lastName = ri(db.halfelf.families);
+                    if (gender === 'female') lastName = feminizeSurname(lastName, rk);
+                    return `${firstName} ${lastName}`;
+                case 'halforc':
+                    return ri(db.halforc[gender]);
+                case 'tiefling':
+                    if (Math.random() < 0.3) return ri(db.tiefling.virtues);
+                    return ri(db.tiefling[gender]);
+                default: return "Герой";
+            }
+        }
+
+        function getPlayerName() { const i = document.getElementById('playerNameInput'); return i.value.trim() || 'Игрок'; }
+        function checkHighStats() { const c = Object.values(currentBaseStats).filter(v=>v>=15).length; const w = document.getElementById('statsWarning'); if (w) w.style.display = c>=5?'block':'none'; }
+
+        function makeNameEditable() {
+            const nd = document.getElementById('charNameDisplay');
+            if(!nd) return;
+            nd.onclick = function() {
+                nd.innerHTML = `<input type="text" id="nameInput" value="${currentName.replace(/"/g,'&quot;')}" onblur="saveName()" onkeydown="if(event.key==='Enter')saveName()">`;
+                document.getElementById('nameInput').focus(); document.getElementById('nameInput').select();
+            };
+        }
+        function saveName() { const inp = document.getElementById('nameInput'); if (inp) { currentName = inp.value.trim() || "Герой"; renderCharacterCard(); } }
+
+        function makeStatsEditable() {
+            document.querySelectorAll('.stat-item').forEach(item => {
+                item.onclick = function(e) {
+                    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+                    const stat = this.dataset.stat;
+                    const rb = getRacialBonus(racesData[currentRaceKey], currentSubrace, stat);
+                    this.innerHTML = `<div>${translateStat(stat)}</div><div>База: <input type="number" id="statInput_${stat}" value="${currentBaseStats[stat]}" min="3" max="18" onchange="updateStat('${stat}')"></div><div class="racial-bonus">+${rb} от расы</div><div class="stat-controls"><button onclick="event.stopPropagation();adjustStat('${stat}',-1)">-</button><button onclick="event.stopPropagation();adjustStat('${stat}',1)">+</button></div>`;
+                    document.getElementById(`statInput_${stat}`).focus();
+                };
+            });
+        }
+        function adjustStat(stat, d) {
+            const nb = (currentBaseStats[stat]||10) + d; if (nb<3||nb>18) return;
+            currentBaseStats[stat] = nb; currentStats[stat] = nb + getRacialBonus(racesData[currentRaceKey], currentSubrace, stat);
+            renderCharacterCard(); checkHighStats();
+        }
+        function updateStat(stat) {
+            const inp = document.getElementById(`statInput_${stat}`); if (!inp) return;
+            let nb = parseInt(inp.value); if (isNaN(nb)) nb = currentBaseStats[stat];
+            nb = Math.max(3, Math.min(18, nb));
+            currentBaseStats[stat] = nb; currentStats[stat] = nb + getRacialBonus(racesData[currentRaceKey], currentSubrace, stat);
+            renderCharacterCard(); checkHighStats();
+        }
+
+        function generateCharacter() {
+            currentRaceKey = document.getElementById('raceSelect').value;
+            currentClassKey = document.getElementById('classSelect').value;
+            currentGender = document.getElementById('genderSelect').value;
+            if (!currentRaceKey || !currentClassKey) { alert('Выберите расу и класс!'); return; }
+            currentSubrace = document.getElementById('subraceSelect')?.value || null;
+            currentBaseStats = generateBaseStats();
+            currentStats = applyRaceASI(currentBaseStats, racesData[currentRaceKey], currentSubrace);
+            currentName = generateName(currentRaceKey, currentSubrace, currentGender);
+            renderCharacterCard();
+            document.getElementById('result').style.display = 'block';
+        }
+        function rerollStats() {
+            if (!currentRaceKey) return;
+            currentBaseStats = generateBaseStats();
+            currentStats = applyRaceASI(currentBaseStats, racesData[currentRaceKey], currentSubrace);
+            renderCharacterCard(); checkHighStats();
+        }
+        function rerollName() {
+            if (!currentRaceKey) return;
+            currentGender = document.getElementById('genderSelect').value;
+            currentName = generateName(currentRaceKey, currentSubrace, currentGender); renderCharacterCard();
+        }
+        function renderCharacterCard() {
+            const race = racesData[currentRaceKey], cls = classesData[currentClassKey];
+            const sh = Object.entries(currentStats).map(([st,v]) => {
+                const m = Math.floor((v-10)/2), rb = getRacialBonus(race, currentSubrace, st);
+                return `<div class="stat-item" data-stat="${st}"><div>${translateStat(st)}</div><div class="stat-value">${v}</div><div class="modifier">${m>=0?'+'+m:m}</div>${rb>0?`<div class="racial-bonus">+${rb} от расы</div>`:''}</div>`;
+            }).join('');
+            document.getElementById('characterFull').innerHTML = `
+                <div class="name-block"><div class="character-name editable-name" id="charNameDisplay">${currentName}</div><div class="name-hint">${currentGender==='male'?'Мужчина':'Женщина'}, ${race.name} — ${cls.name}</div></div>
+                <div id="statsWarning" class="warning">⚠️ Такое распределение характеристик — огромная удача.</div>
+                <h4>Характеристики <small>(нажмите для редактирования)</small>:</h4><div class="stats-grid">${sh}</div>
+                <div class="button-row"><button class="secondary-btn" onclick="rerollStats()">🎲 Характеристики</button><button class="secondary-btn" onclick="rerollName()">📝 Имя</button></div>
+                <button class="download-btn" onclick="downloadTXT()">📄 Скачать данные персонажа</button>
+            `;
+            makeNameEditable(); makeStatsEditable(); checkHighStats();
+        }
+
+        function downloadTXT() {
+            const playerName = getPlayerName();
+            const race = racesData[currentRaceKey], cls = classesData[currentClassKey];
+            let text = `ДАННЫЕ ПЕРСОНАЖА D&D 5e\n${'='.repeat(40)}\n\nИгрок: ${playerName}\nИмя персонажа: ${currentName}\nПол: ${currentGender==='male'?'Мужской':'Женский'}\nРаса: ${race.name}`;
+            if (currentSubrace && race.subraces?.[currentSubrace]) text += ` (${race.subraces[currentSubrace].name})`;
+            text += `\nКласс: ${cls.name}, 1-й уровень\nКость хитов: ${cls.hd}\nСкорость: ${race.speed} футов\n\nХАРАКТЕРИСТИКИ\n${'-'.repeat(40)}\n`;
+            ['strength','dexterity','constitution','intelligence','wisdom','charisma'].forEach(s => text += `${translateStat(s)}: ${currentStats[s]} (мод. ${Math.floor((currentStats[s]-10)/2)>=0?'+'+Math.floor((currentStats[s]-10)/2):Math.floor((currentStats[s]-10)/2)})\n`);
+            const spn = playerName.replace(/[^a-zA-Zа-яА-Я0-9]/g, '_'), scn = currentName.replace(/[^a-zA-Zа-яА-Я0-9]/g, '_');
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${spn}_${scn}.txt`; a.click(); URL.revokeObjectURL(a.href);
+        }
+
+        onRaceChange(); showClassInfo();
+    </script>
+</body>
+</html>
